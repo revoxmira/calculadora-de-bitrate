@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Calculadora de bitrate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f6; --panel:#ffffff; --panel2:#f4f6fa; --ink:#101826; --muted:#5b6b82;
+    --line:#d8e0ec; --accent:#0067d6; --accent-ink:#ffffff; --cyan:#008fa8; --amber:#b96a00;
+    --good:#0a7a4b; --bad:#c22e3d; --chip:#e7edf6; --bar-bg:#0d1524; --bar-ink:#f2f7ff;
+    --shadow:0 10px 30px rgba(16,24,38,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#070b14; --panel:#0e1626; --panel2:#121e33; --ink:#edf3fc; --muted:#93a5bf;
+      --line:#223350; --accent:#2f9bff; --accent-ink:#04101f; --cyan:#2fd4e8; --amber:#ffb02e;
+      --good:#3ddc97; --bad:#ff6b7a; --chip:#16253f; --bar-bg:#0a1220; --bar-ink:#f2f7ff;
+      --shadow:0 14px 36px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.45; -webkit-text-size-adjust:100%;
+    padding-bottom:calc(86px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 8px}
+  h1{font-size:clamp(1.55rem,5vw,2.3rem);line-height:1.08;margin:4px 0 6px;letter-spacing:-.02em;font-weight:800}
+  h1 .thin{color:var(--cyan)}
+  .lead{color:var(--muted);margin:0 0 16px;max-width:62ch;font-size:.98rem}
+  h2{font-size:1.08rem;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 14px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 16px;box-shadow:var(--shadow)}
+  .step{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;
+    background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:.85rem;margin-right:8px;vertical-align:-6px}
+  label.f{display:block;font-weight:700;font-size:.86rem;margin:16px 0 7px}
+  label.f:first-of-type{margin-top:4px}
+  .hint{color:var(--muted);font-size:.82rem;margin-top:6px}
+  select,input[type=number],input[type=text]{
+    width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;
+    background:var(--panel2);color:var(--ink);font:inherit;font-weight:600;font-size:1rem;
+  }
+  select:focus,input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}
+  .seg button{
+    min-height:48px;padding:8px 6px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);
+    color:var(--ink);font:inherit;font-weight:700;font-size:.86rem;cursor:pointer;line-height:1.2;
+  }
+  .seg button small{display:block;font-weight:600;color:var(--muted);font-size:.72rem;margin-top:2px}
+  .seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .seg button[aria-pressed="true"] small{color:inherit;opacity:.85}
+  .seg button:disabled{opacity:.38;cursor:not-allowed}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .presets button{
+    min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);
+    background:var(--chip);color:var(--ink);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;
+  }
+  .presets button:active{transform:scale(.98)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(min-width:860px){
+    .cols{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
+    .sticky{position:sticky;top:14px}
+  }
+  .unit{position:relative}
+  .unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;font-size:.85rem;pointer-events:none}
+  .unit input{padding-right:52px}
+  .switchrow{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:14px;cursor:pointer;min-height:56px}
+  .switchrow input{width:26px;height:26px;accent-color:var(--accent);flex:none;margin:0}
+  .switchrow b{display:block;font-size:.94rem}
+  .switchrow small{color:var(--muted);display:block;font-size:.82rem}
+  .manualbox{margin-top:12px}
+  .manualbox[hidden]{display:none}
+  input[type=range]{width:100%;min-height:44px;accent-color:var(--accent);margin:0}
+  .rangehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .rangehead output{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:700;color:var(--accent);font-size:1.05rem}
+  /* Resultados */
+  .total{background:var(--bar-bg);color:var(--bar-ink);border-radius:16px;padding:18px;margin-bottom:12px}
+  .total .k{font-size:.82rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+  .total .v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:clamp(2.1rem,9vw,3rem);font-weight:700;line-height:1.05;margin:2px 0}
+  .total .v small{font-size:.45em;opacity:.8}
+  .total .d{opacity:.85;font-size:.9rem}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+  .card .k{font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .card .v{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:1.32rem;font-weight:700;line-height:1.2;margin-top:2px}
+  .card .v small{font-size:.62em;color:var(--muted)}
+  .card .d{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .card.wide{grid-column:1/-1}
+  .stackbar{display:flex;height:18px;border-radius:9px;overflow:hidden;margin:14px 0 8px;background:var(--chip)}
+  .stackbar i{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.86rem;color:var(--muted)}
+  .legend b{color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .verdict{margin-top:14px;padding:13px 15px;border-radius:14px;font-weight:700;font-size:.95rem;border:1.5px solid var(--line);background:var(--panel2)}
+  .verdict.ok{border-color:var(--good);color:var(--good)}
+  .verdict.no{border-color:var(--amber);color:var(--amber)}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  .btn{min-height:48px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--accent);
+    background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:800;cursor:pointer;font-size:.94rem}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  /* Filas tipo tabla que no desbordan en móvil */
+  .rows{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .row{display:grid;gap:4px 10px;padding:12px 14px;background:var(--panel);align-items:center}
+  .row + .row{border-top:1px solid var(--line)}
+  .row.head{background:var(--panel2);font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:9px 14px}
+  .row.sel{background:var(--chip);box-shadow:inset 3px 0 0 var(--accent)}
+  .row .name{font-weight:700;font-size:.93rem;line-height:1.25}
+  .row .name small{display:block;color:var(--muted);font-weight:600;font-size:.78rem}
+  .num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:600;font-size:.92rem;text-align:right;white-space:nowrap}
+  .num small{color:var(--muted);font-size:.78em}
+  .cardsrow{grid-template-columns:1.15fr 1fr .8fr}
+  .comprow{grid-template-columns:1.5fr .95fr .95fr .95fr;width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer;min-height:52px}
+  .comprow .num{text-align:right}
+  @media(max-width:430px){
+    .comprow{grid-template-columns:1.35fr .9fr .9fr}
+    .comprow .hideS{display:none}
+    .row.head.comprow .hideS{display:none}
+  }
+  .compat{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+  .compat .c{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel2)}
+  .compat .c b{display:block;font-size:.95rem}
+  .compat .c span{color:var(--muted);font-size:.82rem;display:block}
+  .compat .c .tag{font-weight:800;font-size:.86rem;margin-top:6px;display:block}
+  .compat .c.ok{border-color:var(--good)} .compat .c.ok .tag{color:var(--good)}
+  .compat .c.no{opacity:.62} .compat .c.no .tag{color:var(--bad)}
+  .compat .c.min{box-shadow:0 0 0 2px var(--accent) inset}
+  details{border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:16px}
+  summary{min-height:52px;display:flex;align-items:center;padding:12px 16px;font-weight:800;cursor:pointer}
+  details .inner{padding:0 16px 16px;color:var(--muted);font-size:.93rem}
+  details .inner b{color:var(--ink)}
+  details .inner code{font-family:"IBM Plex Mono",ui-monospace,monospace;background:var(--chip);padding:1px 6px;border-radius:6px;color:var(--ink);font-size:.88em}
+  details ul{margin:8px 0;padding-left:20px}
+  details li{margin:5px 0}
+  .foot{color:var(--muted);font-size:.84rem;text-align:center;padding:6px 10px 18px}
+  /* Barra resumen fija */
+  .dock{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar-bg);color:var(--bar-ink);
+    padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    box-shadow:0 -8px 28px rgba(0,0,0,.35);
+  }
+  .dockin{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .dock .big{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:1.45rem;font-weight:700;line-height:1.05;white-space:nowrap}
+  .dock .lbl{font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;opacity:.7}
+  .dock .meta{font-size:.84rem;opacity:.88;line-height:1.3;min-width:0}
+  .dock a{margin-left:auto;flex:none;min-height:44px;display:inline-flex;align-items:center;padding:8px 16px;
+    border-radius:11px;background:var(--accent);color:var(--accent-ink);font-weight:800;text-decoration:none;font-size:.9rem}
+  @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto} .presets button:active{transform:none}}
+</style>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Bitrate">
+<meta name="apple-mobile-web-app-capable" content="yes"></head>
+<body>
+<div class="wrap">
+  <h1>Calculadora de <span class="thin">bitrate</span> y almacenamiento</h1>
+  <p class="lead">Cuánto ocupará tu grabación, qué tarjeta necesitas y cuánto tardarás en copiarla. Elige formato, resolución y duración: el cálculo se actualiza al instante, sin salir de tu teléfono.</p>
+
+  <div class="presets" aria-label="Ajustes rápidos">
+    <button type="button" data-preset="iphone">iPhone 4K30 HEVC</button>
+    <button type="button" data-preset="youtube">Subida 4K60 H.264</button>
+    <button type="button" data-preset="alli">Cámara 4K25 All-I</button>
+    <button type="button" data-preset="prores">ProRes 422 HQ 4K25</button>
+    <button type="button" data-preset="raw">RAW 8:1 en 6K25</button>
+    <button type="button" data-preset="directo">Directo 1080p30</button>
+  </div>
+
+  <div class="cols">
+    <div>
+      <section class="panel" aria-labelledby="t-formato">
+        <h2 id="t-formato"><span class="step">1</span>Formato de grabación</h2>
+        <p class="sub">Resolución, fotogramas y códec. El bitrate recomendado se calcula para ese formato.</p>
+
+        <label class="f" id="lbl-res">Resolución</label>
+        <div class="seg" id="resSeg" role="group" aria-labelledby="lbl-res"></div>
+        <div id="customRes" hidden>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="f" for="resW">Ancho</label>
+              <div class="unit"><input type="number" id="resW" value="3840" min="16" max="32768" inputmode="numeric"><span>px</span></div></div>
+            <div><label class="f" for="resH">Alto</label>
+              <div class="unit"><input type="number" id="resH" value="2160" min="16" max="32768" inputmode="numeric"><span>px</span></div></div>
+          </div>
+        </div>
+        <p class="hint" id="resInfo"></p>
+
+        <div class="grid2">
+          <div>
+            <label class="f" for="fps">Fotogramas por segundo</label>
+            <select id="fps">
+              <option value="23.976">23,976 fps (cine NTSC)</option>
+              <option value="24">24 fps (cine)</option>
+              <option value="25" selected>25 fps (PAL)</option>
+              <option value="29.97">29,97 fps</option>
+              <option value="30">30 fps</option>
+              <option value="48">48 fps</option>
+              <option value="50">50 fps</option>
+              <option value="59.94">59,94 fps</option>
+              <option value="60">60 fps</option>
+              <option value="100">100 fps (cámara lenta)</option>
+              <option value="120">120 fps (cámara lenta)</option>
+              <option value="240">240 fps (cámara lenta)</option>
+            </select>
+          </div>
+          <div>
+            <label class="f" for="codec">Códec / formato</label>
+            <select id="codec"></select>
+          </div>
+        </div>
+        <p class="hint" id="codecInfo"></p>
+
+        <label class="f" id="lbl-cal">Calidad (solo códecs Long-GOP)</label>
+        <div class="seg" id="calSeg" role="group" aria-labelledby="lbl-cal"></div>
+        <p class="hint" id="calInfo"></p>
+
+        <label class="switchrow" for="manualOn">
+          <input type="checkbox" id="manualOn">
+          <span><b>Usar un bitrate manual</b>
+          <small>Si tu cámara graba a un bitrate fijo conocido, escríbelo y manda él.</small></span>
+        </label>
+        <div class="manualbox" id="manualBox" hidden>
+          <label class="f" for="manualMbps">Bitrate de vídeo manual</label>
+          <div class="unit"><input type="number" id="manualMbps" value="100" min="0.1" max="20000" step="any" inputmode="decimal"><span>Mbps</span></div>
+          <p class="hint" id="manualInfo"></p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-dur">
+        <h2 id="t-dur"><span class="step">2</span>Duración, audio y margen</h2>
+        <p class="sub">Tiempo de grabación por cámara y día. Si grabas con varias cámaras o varios días, súmalos.</p>
+
+        <label class="f">Duración por cámara y día</label>
+        <div class="grid3">
+          <div><div class="unit"><input type="number" id="durH" value="1" min="0" max="999" inputmode="numeric" aria-label="Horas"><span>h</span></div></div>
+          <div><div class="unit"><input type="number" id="durM" value="0" min="0" max="59" inputmode="numeric" aria-label="Minutos"><span>min</span></div></div>
+          <div><div class="unit"><input type="number" id="durS" value="0" min="0" max="59" inputmode="numeric" aria-label="Segundos"><span>s</span></div></div>
+        </div>
+        <div class="presets" style="margin:12px 0 0" aria-label="Duraciones rápidas">
+          <button type="button" data-dur="600">10 min</button>
+          <button type="button" data-dur="1800">30 min</button>
+          <button type="button" data-dur="3600">1 h</button>
+          <button type="button" data-dur="7200">2 h</button>
+          <button type="button" data-dur="14400">4 h</button>
+          <button type="button" data-dur="28800">Jornada 8 h</button>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label class="f" for="camaras">Cámaras</label>
+            <input type="number" id="camaras" value="1" min="1" max="64" inputmode="numeric">
+          </div>
+          <div>
+            <label class="f" for="dias">Días de rodaje</label>
+            <input type="number" id="dias" value="1" min="1" max="365" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label class="f" for="pistas">Pistas de audio (estéreo)</label>
+            <select id="pistas">
+              <option value="0">Sin audio</option>
+              <option value="1" selected>1 pista</option>
+              <option value="2">2 pistas</option>
+              <option value="3">3 pistas</option>
+              <option value="4">4 pistas</option>
+              <option value="6">6 pistas</option>
+              <option value="8">8 pistas</option>
+            </select>
+          </div>
+          <div>
+            <label class="f" for="audioFmt">Formato de audio</label>
+            <select id="audioFmt">
+              <option value="2.304" selected>PCM 24 bit / 48 kHz</option>
+              <option value="1.536">PCM 16 bit / 48 kHz</option>
+              <option value="4.608">PCM 24 bit / 96 kHz</option>
+              <option value="0.32">AAC 320 kbps</option>
+              <option value="0.192">AAC 192 kbps</option>
+              <option value="0.128">AAC 128 kbps</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="audioInfo"></p>
+
+        <div class="rangehead" style="margin-top:16px">
+          <label class="f" for="margen" style="margin:0">Margen de seguridad</label>
+          <output id="margenOut" for="margen">10 %</output>
+        </div>
+        <input type="range" id="margen" min="0" max="25" step="1" value="10">
+        <p class="hint">Para metadatos, proxies, caché y picos de bitrate variable. Un 10 % es lo habitual.</p>
+
+        <label class="f" for="miTarjeta">Tu tarjeta o disco</label>
+        <select id="miTarjeta">
+          <option value="64">64 GB</option>
+          <option value="128">128 GB</option>
+          <option value="256" selected>256 GB</option>
+          <option value="512">512 GB</option>
+          <option value="1024">1 TB</option>
+          <option value="2048">2 TB</option>
+          <option value="4096">4 TB</option>
+        </select>
+      </section>
+    </div>
+
+    <div class="sticky">
+      <section class="panel" id="resultado" aria-labelledby="t-res">
+        <h2 id="t-res"><span class="step">3</span>Resultado</h2>
+        <p class="sub" id="resumenFormato"></p>
+
+        <div class="total">
+          <div class="k">Espacio total estimado</div>
+          <div class="v" id="totalGB">–</div>
+          <div class="d" id="totalDetalle"></div>
+        </div>
+
+        <div class="cards">
+          <div class="card"><div class="k">Bitrate total</div><div class="v" id="cBitrate">–</div><div class="d" id="cBitrateD"></div></div>
+          <div class="card"><div class="k">Escritura sostenida</div><div class="v" id="cMBs">–</div><div class="d" id="cMBsD"></div></div>
+          <div class="card"><div class="k">Por minuto</div><div class="v" id="cMin">–</div><div class="d">una cámara, sin margen</div></div>
+          <div class="card"><div class="k">Por hora</div><div class="v" id="cHora">–</div><div class="d">una cámara, sin margen</div></div>
+          <div class="card wide"><div class="k">Bitrate de vídeo recomendado para este formato</div>
+            <div class="v" id="cRec">–</div><div class="d" id="cRecD"></div></div>
+        </div>
+
+        <div class="stackbar" id="stackbar" aria-hidden="true"></div>
+        <div class="legend" id="legend"></div>
+
+        <div class="verdict" id="verdict"></div>
+
+        <div class="actions">
+          <button type="button" class="btn" id="btnCopiar">Copiar resumen</button>
+          <button type="button" class="btn ghost" id="btnDescargar">Descargar .txt</button>
+        </div>
+        <p class="hint" id="copyMsg" role="status"></p>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" aria-labelledby="t-tarjetas">
+    <h2 id="t-tarjetas">Tarjetas necesarias y tiempo por tarjeta</h2>
+    <p class="sub">Capacidad útil estimada: el 93 % de lo que pone la etiqueta (formateo y reserva). El tiempo por tarjeta ya descuenta tu margen de seguridad.</p>
+    <div class="rows" id="tablaTarjetas"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-compat">
+    <h2 id="t-compat">¿Qué velocidad de tarjeta necesitas?</h2>
+    <p class="sub" id="compatSub"></p>
+    <div class="compat" id="compat"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-comp">
+    <h2 id="t-comp">Comparativa de formatos</h2>
+    <p class="sub">Misma resolución, mismos fps y misma duración. Toca un formato para usarlo en el cálculo.</p>
+    <div class="rows" id="tablaComp"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-transf">
+    <h2 id="t-transf">Tiempo para copiar el material</h2>
+    <p class="sub">Para el volumen total calculado, con velocidades reales sostenidas de cada conexión.</p>
+    <div class="rows" id="tablaTransf"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-inv">
+    <h2 id="t-inv">Al revés: ¿qué bitrate me cabe?</h2>
+    <p class="sub">Tienes una tarjeta y una duración: este es el bitrate máximo de vídeo que puedes permitirte, ya descontados el 7 % de formateo y reserva (queda el 93 % útil), el audio y el margen que tienes puestos arriba.</p>
+    <div class="grid3">
+      <div><label class="f" for="invGB">Capacidad nominal de la tarjeta</label>
+        <div class="unit"><input type="number" id="invGB" value="256" min="1" max="65536" inputmode="decimal"><span>GB</span></div></div>
+      <div><label class="f" for="invH">Horas</label>
+        <input type="number" id="invH" value="2" min="0" max="999" inputmode="numeric"></div>
+      <div><label class="f" for="invM">Minutos</label>
+        <input type="number" id="invM" value="0" min="0" max="59" inputmode="numeric"></div>
+    </div>
+    <div class="verdict" id="invOut" style="margin-top:16px"></div>
+  </section>
+
+  <details>
+    <summary>Cómo se calcula (y ejemplos comprobados)</summary>
+    <div class="inner">
+      <p>La cuenta base es siempre la misma: <code>tamaño = bitrate ÷ 8 × segundos</code>. Dividir entre 8 pasa de megabits (Mbps) a megabytes (MB); después se suma el audio y tu margen de seguridad.</p>
+      <p><b>Ejemplo:</b> 100 Mbps durante 1 hora son 100 ÷ 8 × 3.600 = 45.000 MB, es decir <b>45 GB</b>. Con un 10 % de margen, 49,5 GB.</p>
+      <p><b>El bitrate recomendado</b> de cada códec sale de su densidad típica por píxel, calibrada con valores reales de fabricante:</p>
+      <ul>
+        <li><b>ProRes 422 HQ</b> en 1080p30 da 220 Mbps y en 4K30, 881 Mbps: los valores oficiales de Apple.</li>
+        <li><b>H.264 All-I</b> en 4K25 da 199 Mbps, como el XAVC-I de Sony (200 Mbps).</li>
+        <li><b>HEVC estándar</b> en 4K30 da unos 22 Mbps, lo que graba un iPhone (unos 170 MB por minuto).</li>
+        <li><b>H.264 estándar</b> en 4K30 da unos 40 Mbps, en la franja que recomienda YouTube para subir.</li>
+      </ul>
+      <p>Los códecs Long-GOP (H.264, HEVC, AV1) usan bitrate variable: una escena tranquila ocupa menos y una con mucho movimiento o ruido ISO, más. Por eso la calidad «Cámara» multiplica por 2,5, que es donde graban muchas cámaras (100 Mbps en 4K30). ProRes, DNxHR y RAW mantienen un flujo casi constante, así que su bitrate no depende de la calidad elegida.</p>
+      <p><b>GB y GiB:</b> las tarjetas se etiquetan en gigabytes decimales (1 GB = 1.000 MB), pero tu ordenador muestra gibibytes binarios (1 GiB = 1.024 MiB). Por eso una tarjeta de 256 GB se ve como unos 238 GiB, y con el formateo quedan unos 238 GB útiles: de ahí el 93 % que usa esta calculadora.</p>
+      <p><b>V30, V60, V90</b> son la escritura sostenida mínima garantizada de una tarjeta SD: 30, 60 y 90 MB/s. Si tu grabación pide más, la cámara se para cuando se llena el búfer. Esta calculadora pide un 25 % de holgura sobre tu flujo para recomendar clase.</p>
+    </div>
+  </details>
+
+  <p class="foot">Calculadora de bitrate · Hecha para panchomira.es · Todo se calcula en tu teléfono</p>
+</div>
+
+<div class="dock" aria-live="polite">
+  <div class="dockin">
+    <div>
+      <div class="lbl">Total estimado</div>
+      <div class="big" id="dockTotal">–</div>
+    </div>
+    <div class="meta" id="dockMeta"></div>
+    <a href="#resultado">Ver resultado</a>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- Datos ---------- */
+var RESOLUCIONES = [
+  {id:"720",  nombre:"HD",       sub:"1280 × 720",  w:1280, h:720},
+  {id:"1080", nombre:"Full HD",  sub:"1920 × 1080", w:1920, h:1080},
+  {id:"1440", nombre:"QHD",      sub:"2560 × 1440", w:2560, h:1440},
+  {id:"4k",   nombre:"4K UHD",   sub:"3840 × 2160", w:3840, h:2160},
+  {id:"dci",  nombre:"4K DCI",   sub:"4096 × 2160", w:4096, h:2160},
+  {id:"6k",   nombre:"6K",       sub:"6144 × 3456", w:6144, h:3456},
+  {id:"8k",   nombre:"8K UHD",   sub:"7680 × 4320", w:7680, h:4320},
+  {id:"custom", nombre:"Otra",   sub:"a medida",    w:0, h:0}
+];
+/* bpp = bits por píxel y fotograma típicos del códec.
+   Mbps = ancho × alto × fps × bpp / 1.000.000
+   Calibrado: ProRes 422 HQ 1080p30 = 220 Mbps (Apple);
+   H.264 All-I 4K25 = 199 Mbps (XAVC-I Sony); HEVC 4K30 ≈ 22 Mbps (iPhone). */
+var CODECS = [
+  {grupo:"Long-GOP (comprimido, bitrate variable)", items:[
+    {id:"h264", nombre:"H.264 (AVC)", bpp:0.16, longGop:true,  nota:"El de siempre: compatible con todo. XAVC S, MP4 de cámara y móvil."},
+    {id:"hevc", nombre:"H.265 (HEVC)", bpp:0.09, longGop:true, nota:"La mitad de espacio que H.264 a igual calidad. iPhone, XAVC HS."},
+    {id:"av1",  nombre:"AV1", bpp:0.07, longGop:true, nota:"El más eficiente para subir y archivar; grabarlo en cámara aún es raro."}
+  ]},
+  {grupo:"All-Intra (cada fotograma completo)", items:[
+    {id:"h264i", nombre:"H.264 All-I (XAVC-I)", bpp:0.96, nota:"Edición fluida y flujo constante. 4K25 ≈ 200 Mbps en Sony."},
+    {id:"hevci", nombre:"HEVC All-I", bpp:0.64, nota:"Intra con la eficiencia de HEVC: Canon XF-HEVC y similares."}
+  ]},
+  {grupo:"Apple ProRes", items:[
+    {id:"pr-proxy", nombre:"ProRes 422 Proxy", bpp:0.72, nota:"Para proxies de edición, no para máster."},
+    {id:"pr-lt",    nombre:"ProRes 422 LT", bpp:1.64, nota:"Ligero y muy editable; habitual en grabadores externos."},
+    {id:"pr-422",   nombre:"ProRes 422", bpp:2.36, nota:"El estándar de emisión: 1080p30 = 147 Mbps."},
+    {id:"pr-hq",    nombre:"ProRes 422 HQ", bpp:3.54, nota:"Máster habitual: 1080p30 = 220 Mbps, 4K30 ≈ 881 Mbps."},
+    {id:"pr-4444",  nombre:"ProRes 4444", bpp:5.31, nota:"Con canal alfa y color completo; efectos y archivo."},
+    {id:"pr-xq",    nombre:"ProRes 4444 XQ", bpp:8.04, nota:"El máximo de ProRes: cine y archivo exigente."}
+  ]},
+  {grupo:"Avid DNxHR", items:[
+    {id:"dnx-lb",  nombre:"DNxHR LB", bpp:0.72, nota:"Proxies en Avid y DaVinci."},
+    {id:"dnx-sq",  nombre:"DNxHR SQ", bpp:1.77, nota:"Calidad estándar de edición."},
+    {id:"dnx-hq",  nombre:"DNxHR HQ", bpp:2.97, nota:"Alta calidad 8 bit."},
+    {id:"dnx-hqx", nombre:"DNxHR HQX", bpp:3.54, nota:"Alta calidad 10 bit, equivalente a ProRes 422 HQ."},
+    {id:"dnx-444", nombre:"DNxHR 444", bpp:5.31, nota:"Color completo para efectos."}
+  ]},
+  {grupo:"RAW (BRAW, RED R3D y similares)", items:[
+    {id:"raw12", nombre:"RAW 12:1", bpp:1.00, nota:"La compresión RAW más ligera; ideal para tarjetas justas."},
+    {id:"raw8",  nombre:"RAW 8:1", bpp:1.50, nota:"Equilibrio habitual en Blackmagic RAW."},
+    {id:"raw5",  nombre:"RAW 5:1", bpp:2.40, nota:"Alta calidad RAW con margen de etalonaje."},
+    {id:"raw3",  nombre:"RAW 3:1", bpp:4.00, nota:"Casi sin pérdida; pide CFexpress o SSD rápido."},
+    {id:"raw0",  nombre:"RAW sin comprimir 12 bit", bpp:12.00, nota:"Flujo bruto del sensor: solo para SSD muy rápidos."}
+  ]}
+];
+var CALIDADES = [
+  {id:"ligera",   nombre:"Ligera",   sub:"subir / directo", factor:0.65},
+  {id:"estandar", nombre:"Estándar", sub:"recomendada",     factor:1},
+  {id:"alta",     nombre:"Alta",     sub:"más detalle",     factor:1.8},
+  {id:"camara",   nombre:"Cámara",   sub:"como graba la cámara", factor:2.5}
+];
+var TARJETAS = [64,128,256,512,1024];
+var UTIL = 0.93; /* capacidad útil estimada de la etiqueta */
+var CLASES = [
+  {nombre:"SD V10", mbps:10, nota:"10 MB/s · hasta 80 Mbps"},
+  {nombre:"SD V30", mbps:30, nota:"30 MB/s · hasta 240 Mbps"},
+  {nombre:"SD V60", mbps:60, nota:"60 MB/s · hasta 480 Mbps"},
+  {nombre:"SD V90", mbps:90, nota:"90 MB/s · hasta 720 Mbps"},
+  {nombre:"CFexpress", mbps:400, nota:"400 MB/s o más sostenidos"},
+  {nombre:"SSD NVMe", mbps:800, nota:"800 MB/s o más sostenidos"}
+];
+var TRANSFER = [
+  {nombre:"Lector SD UHS-I", sub:"tarjetas SD normales", mbs:85},
+  {nombre:"Lector SD UHS-II / CFexpress USB", sub:"lectores rápidos", mbs:240},
+  {nombre:"USB 3.0 / SSD SATA", sub:"disco externo corriente", mbs:350},
+  {nombre:"USB 3.2 Gen 2 (NVMe)", sub:"SSD portátil moderno", mbs:850},
+  {nombre:"Thunderbolt 4 (NVMe)", sub:"copia en set profesional", mbs:2800}
+];
+var COMPARATIVA = ["h264","hevc","av1","h264i","pr-lt","pr-422","pr-hq","pr-4444","dnx-hq","raw12","raw8","raw5"];
+
+/* ---------- Estado ---------- */
+var estado = {res:"4k", cal:"estandar"};
+var codecPorId = {};
+CODECS.forEach(function(g){ g.items.forEach(function(c){ codecPorId[c.id]=c; }); });
+
+function $(id){ return document.getElementById(id); }
+var nf = function(dec){ return new Intl.NumberFormat("es-ES",{minimumFractionDigits:dec,maximumFractionDigits:dec}); };
+function fmt(v,dec){ return nf(dec).format(v); }
+function fmtAuto(v){
+  if(!isFinite(v)) return "–";
+  if(v>=100) return fmt(v,0);
+  if(v>=10) return fmt(v, Math.abs(v-Math.round(v))<0.05 ? 0 : 1);
+  if(v>=1) return fmt(v,2);
+  return fmt(v,3);
+}
+function fmtGB(gb){
+  if(gb===1024) return "1 TB";
+  if(gb===2048) return "2 TB";
+  if(gb===4096) return "4 TB";
+  if(gb>=1000) return fmtAuto(gb/1000)+" TB";
+  if(gb<1) return fmtAuto(gb*1000)+" MB";
+  return fmtAuto(gb)+" GB";
+}
+function fmtDur(seg){
+  if(!isFinite(seg)||seg<0) return "–";
+  seg = Math.round(seg);
+  if(seg<60) return seg+" s";
+  var h=Math.floor(seg/3600), m=Math.floor((seg%3600)/60), s=seg%60;
+  if(h>0) return h+" h"+(m? " "+m+" min":"");
+  if(m>0) return m+" min"+(s&&m<10? " "+s+" s":"");
+  return s+" s";
+}
+function num(id,def){
+  var v=parseFloat(String($(id).value).replace(",","."));
+  return isFinite(v)? v : def;
+}
+
+/* ---------- Construir controles ---------- */
+var resSeg=$("resSeg");
+RESOLUCIONES.forEach(function(r){
+  var b=document.createElement("button");
+  b.type="button"; b.dataset.id=r.id;
+  b.innerHTML=r.nombre+"<small>"+r.sub+"</small>";
+  b.setAttribute("aria-pressed", r.id===estado.res ? "true":"false");
+  b.addEventListener("click",function(){ estado.res=r.id; sincronizarSegs(); calcular(); });
+  resSeg.appendChild(b);
+});
+var calSeg=$("calSeg");
+CALIDADES.forEach(function(c){
+  var b=document.createElement("button");
+  b.type="button"; b.dataset.id=c.id;
+  b.innerHTML=c.nombre+"<small>"+c.sub+"</small>";
+  b.setAttribute("aria-pressed", c.id===estado.cal ? "true":"false");
+  b.addEventListener("click",function(){ estado.cal=c.id; sincronizarSegs(); calcular(); });
+  calSeg.appendChild(b);
+});
+var selCodec=$("codec");
+CODECS.forEach(function(g){
+  var og=document.createElement("optgroup"); og.label=g.grupo;
+  g.items.forEach(function(c){
+    var o=document.createElement("option"); o.value=c.id; o.textContent=c.nombre;
+    og.appendChild(o);
+  });
+  selCodec.appendChild(og);
+});
+selCodec.value="hevc";
+
+function sincronizarSegs(){
+  Array.prototype.forEach.call(resSeg.children,function(b){
+    b.setAttribute("aria-pressed", b.dataset.id===estado.res ? "true":"false");
+  });
+  Array.prototype.forEach.call(calSeg.children,function(b){
+    b.setAttribute("aria-pressed", b.dataset.id===estado.cal ? "true":"false");
+  });
+  $("customRes").hidden = estado.res!=="custom";
+}
+
+var PRESETS={
+  iphone:{res:"4k",fps:"30",codec:"hevc",cal:"estandar",dur:1800,pistas:"1",audio:"0.32"},
+  youtube:{res:"4k",fps:"60",codec:"h264",cal:"ligera",dur:3600,pistas:"1",audio:"0.32"},
+  alli:{res:"4k",fps:"25",codec:"h264i",cal:"estandar",dur:3600,pistas:"2",audio:"2.304"},
+  prores:{res:"4k",fps:"25",codec:"pr-hq",cal:"estandar",dur:3600,pistas:"2",audio:"2.304"},
+  raw:{res:"6k",fps:"25",codec:"raw8",cal:"estandar",dur:3600,pistas:"1",audio:"2.304"},
+  directo:{res:"1080",fps:"30",codec:"h264",cal:"ligera",dur:7200,pistas:"1",audio:"0.192"}
+};
+function ponerDuracion(seg){
+  $("durH").value=Math.floor(seg/3600);
+  $("durM").value=Math.floor((seg%3600)/60);
+  $("durS").value=seg%60;
+}
+document.querySelectorAll("[data-preset]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var p=PRESETS[b.dataset.preset]; if(!p) return;
+    estado.res=p.res; estado.cal=p.cal;
+    $("fps").value=p.fps; selCodec.value=p.codec;
+    $("pistas").value=p.pistas; $("audioFmt").value=p.audio;
+    $("manualOn").checked=false; $("manualBox").hidden=true;
+    ponerDuracion(p.dur); sincronizarSegs(); calcular();
+    $("resultado").scrollIntoView({behavior:"smooth",block:"start"});
+  });
+});
+document.querySelectorAll("[data-dur]").forEach(function(b){
+  b.addEventListener("click",function(){ ponerDuracion(parseInt(b.dataset.dur,10)); calcular(); });
+});
+
+/* ---------- Cálculo ---------- */
+function leerEntradas(){
+  var r=null;
+  RESOLUCIONES.forEach(function(x){ if(x.id===estado.res) r=x; });
+  var w = estado.res==="custom" ? Math.max(16,num("resW",3840)) : r.w;
+  var h = estado.res==="custom" ? Math.max(16,num("resH",2160)) : r.h;
+  var fps=parseFloat($("fps").value);
+  var codec=codecPorId[selCodec.value];
+  var cal=null; CALIDADES.forEach(function(c){ if(c.id===estado.cal) cal=c; });
+  var factor = codec.longGop ? cal.factor : 1;
+  var recomendado = w*h*fps*codec.bpp*factor/1e6;
+  var manual = $("manualOn").checked;
+  var video = manual ? Math.max(0.1,num("manualMbps",100)) : recomendado;
+  var pistas=parseInt($("pistas").value,10);
+  var audioMbps = pistas*parseFloat($("audioFmt").value);
+  var segCamara = Math.max(0,num("durH",0))*3600 + Math.max(0,num("durM",0))*60 + Math.max(0,num("durS",0));
+  var camaras=Math.max(1,Math.round(num("camaras",1)));
+  var dias=Math.max(1,Math.round(num("dias",1)));
+  var margen=num("margen",10)/100;
+  return {r:r,w:w,h:h,fps:fps,codec:codec,cal:cal,factor:factor,
+    recomendado:recomendado,manual:manual,video:video,
+    pistas:pistas,audioMbps:audioMbps,segCamara:segCamara,
+    camaras:camaras,dias:dias,margen:margen,
+    miTarjeta:parseFloat($("miTarjeta").value)};
+}
+function gbDe(mbps,seg){ return mbps/8*seg/1000; } /* Mbps -> GB decimales */
+
+var ultimoResumen="";
+function calcular(){
+  var e=leerEntradas();
+  var totalMbps=e.video+e.audioMbps;
+  var mbs=totalMbps/8;
+  var segTotal=e.segCamara*e.camaras*e.dias;
+  var gbVideo=gbDe(e.video,segTotal);
+  var gbAudio=gbDe(e.audioMbps,segTotal);
+  var gbBase=gbVideo+gbAudio;
+  var gbMargen=gbBase*e.margen;
+  var gbTotal=gbBase+gbMargen;
+  var gib=gbTotal*1e9/1073741824;
+  var gbMin=gbDe(totalMbps,60), gbHora=gbDe(totalMbps,3600);
+
+  /* Textos de ayuda */
+  var mpix=e.w*e.h/1e6;
+  $("resInfo").textContent = fmt(e.w,0)+" × "+fmt(e.h,0)+" px · "+fmtAuto(mpix)+" megapíxeles por fotograma · "+
+    fmtAuto(mpix*e.fps)+" Mpx/s a "+fmtAuto(e.fps)+" fps.";
+  $("codecInfo").textContent=e.codec.nota;
+  var esLong=!!e.codec.longGop;
+  Array.prototype.forEach.call(calSeg.children,function(b){ b.disabled=!esLong; });
+  $("calInfo").textContent = esLong
+    ? "«"+e.cal.nombre+"» multiplica el bitrate base por "+fmt(e.cal.factor,2).replace(",00","")+". Estándar es la referencia de subida; Cámara, lo que suelen grabar las cámaras."
+    : "Este formato tiene bitrate fijo por perfil: la calidad no lo cambia.";
+  $("audioInfo").textContent = e.pistas===0 ? "Sin pistas de audio."
+    : e.pistas+(e.pistas===1?" pista":" pistas")+" × "+fmtAuto(parseFloat($("audioFmt").value))+" Mbps = "+fmtAuto(e.audioMbps)+" Mbps de audio.";
+  $("margenOut").textContent=fmt(e.margen*100,0)+" %";
+  if(e.manual){
+    var dif=(e.video/e.recomendado-1)*100;
+    $("manualInfo").textContent="El recomendado para este formato sería "+fmtAuto(e.recomendado)+" Mbps: tu valor está un "+
+      fmt(Math.abs(dif),0)+" % "+(dif>=0?"por encima":"por debajo")+".";
+  }
+
+  /* Resultado principal */
+  var nombreRes = estado.res==="custom" ? (fmt(e.w,0)+"×"+fmt(e.h,0)) : e.r.nombre;
+  $("resumenFormato").textContent=nombreRes+" · "+fmtAuto(e.fps)+" fps · "+e.codec.nombre+
+    (esLong?" · calidad "+e.cal.nombre.toLowerCase():"")+(e.manual?" · bitrate manual":"")+
+    " · "+fmtDur(e.segCamara)+" por cámara"+
+    (e.camaras>1?" · "+e.camaras+" cámaras":"")+(e.dias>1?" · "+e.dias+" días":"");
+  $("totalGB").innerHTML=fmtGB(gbTotal).replace(/ (GB|TB|MB)$/," <small>$1</small>");
+  $("totalDetalle").textContent=fmtAuto(gib)+" GiB binarios · incluye "+fmt(e.margen*100,0)+" % de margen ("+fmtGB(gbMargen)+")";
+  $("cBitrate").innerHTML=fmtAuto(totalMbps)+" <small>Mbps</small>";
+  $("cBitrateD").textContent="vídeo "+fmtAuto(e.video)+" + audio "+fmtAuto(e.audioMbps)+" Mbps";
+  $("cMBs").innerHTML=fmtAuto(mbs)+" <small>MB/s</small>";
+  $("cMBsD").textContent="mínimo sostenido; con holgura, "+fmtAuto(mbs*1.25)+" MB/s";
+  $("cMin").innerHTML=fmtGB(gbMin).replace(/ (GB|TB|MB)$/," <small>$1</small>");
+  $("cHora").innerHTML=fmtGB(gbHora).replace(/ (GB|TB|MB)$/," <small>$1</small>");
+  $("cRec").innerHTML=fmtAuto(e.recomendado)+" <small>Mbps</small>";
+  $("cRecD").textContent=e.manual
+    ? "Estás calculando con tu bitrate manual de "+fmtAuto(e.video)+" Mbps."
+    : "Es el que se está usando en el cálculo"+(esLong?" (calidad "+e.cal.nombre.toLowerCase()+")":"")+".";
+
+  /* Desglose */
+  var tot=Math.max(gbTotal,1e-9);
+  $("stackbar").innerHTML=
+    '<i style="width:'+(gbVideo/tot*100)+'%;background:var(--accent)"></i>'+
+    '<i style="width:'+(gbAudio/tot*100)+'%;background:var(--cyan)"></i>'+
+    '<i style="width:'+(gbMargen/tot*100)+'%;background:var(--amber)"></i>';
+  $("legend").innerHTML=
+    '<span><i class="dot" style="background:var(--accent)"></i>Vídeo <b>'+fmtGB(gbVideo)+'</b></span>'+
+    '<span><i class="dot" style="background:var(--cyan)"></i>Audio <b>'+fmtGB(gbAudio)+'</b></span>'+
+    '<span><i class="dot" style="background:var(--amber)"></i>Margen <b>'+fmtGB(gbMargen)+'</b></span>';
+
+  /* Veredicto tarjeta elegida */
+  var utilMi=e.miTarjeta*UTIL;
+  var nMi=gbTotal>0? Math.ceil(gbTotal/utilMi):1;
+  var cabe=gbTotal<=utilMi;
+  var v=$("verdict");
+  v.className="verdict "+(cabe?"ok":"no");
+  v.textContent = segTotal===0 ? "Pon una duración para ver si te cabe."
+    : cabe ? "Te cabe en tu tarjeta de "+fmtGB(e.miTarjeta)+" ("+fmtGB(utilMi)+" útiles): te sobran "+fmtGB(utilMi-gbTotal)+"."
+           : "No te cabe en una tarjeta de "+fmtGB(e.miTarjeta)+": necesitas "+nMi+" ("+fmtGB(utilMi)+" útiles cada una).";
+
+  /* Barra fija */
+  $("dockTotal").textContent=fmtGB(gbTotal);
+  $("dockMeta").textContent=fmtAuto(totalMbps)+" Mbps · "+fmtGB(gbHora)+"/h · "+nMi+" × "+fmtGB(e.miTarjeta);
+
+  /* Tabla de tarjetas */
+  var gbHoraMargen=gbHora*(1+e.margen);
+  var html='<div class="row head cardsrow"><span>Tarjeta</span><span style="text-align:right">Tiempo por tarjeta</span><span style="text-align:right">Necesitas</span></div>';
+  TARJETAS.forEach(function(cap){
+    var util=cap*UTIL;
+    var horas=gbHoraMargen>0? util/gbHoraMargen : 0;
+    var n=gbTotal>0? Math.ceil(gbTotal/util):1;
+    html+='<div class="row cardsrow'+(cap===e.miTarjeta?" sel":"")+'">'+
+      '<span class="name">'+fmtGB(cap)+'<small>'+fmtGB(util)+' útiles</small></span>'+
+      '<span class="num">'+fmtDur(horas*3600)+'</span>'+
+      '<span class="num">'+n+' <small>'+(n===1?"tarjeta":"tarjetas")+'</small></span></div>';
+  });
+  $("tablaTarjetas").innerHTML=html;
+
+  /* Compatibilidad de velocidad */
+  var necesita=mbs*1.25;
+  $("compatSub").textContent="Tu flujo pide "+fmtAuto(mbs)+" MB/s sostenidos. Con un 25 % de holgura, busca una tarjeta de al menos "+fmtAuto(necesita)+" MB/s garantizados.";
+  var primeraOk=-1;
+  CLASES.forEach(function(c,i){ if(primeraOk<0 && c.mbps>=necesita) primeraOk=i; });
+  $("compat").innerHTML=CLASES.map(function(c,i){
+    var ok=c.mbps>=necesita;
+    return '<div class="c '+(ok?"ok":"no")+(i===primeraOk?" min":"")+'"><b>'+c.nombre+'</b><span>'+c.nota+'</span>'+
+      '<span class="tag">'+(ok?(i===primeraOk?"Mínima recomendada":"Apta"):"Se queda corta")+'</span></div>';
+  }).join("");
+
+  /* Comparativa */
+  var htmlC='<div class="row head comprow"><span>Formato</span><span style="text-align:right">Bitrate</span>'+
+    '<span style="text-align:right">Por hora</span><span class="hideS" style="text-align:right">Total</span></div>';
+  COMPARATIVA.forEach(function(id){
+    var c=codecPorId[id];
+    var f=c.longGop? e.cal.factor : 1;
+    var vMbps=e.w*e.h*e.fps*c.bpp*f/1e6;
+    var tMbps=vMbps+e.audioMbps;
+    var totC=gbDe(tMbps,segTotal)*(1+e.margen);
+    htmlC+='<button type="button" class="row comprow'+(id===e.codec.id?" sel":"")+'" data-codec="'+id+'">'+
+      '<span class="name">'+c.nombre+(id===e.codec.id?'<small>seleccionado</small>':'')+'</span>'+
+      '<span class="num">'+fmtAuto(tMbps)+' <small>Mbps</small></span>'+
+      '<span class="num">'+fmtGB(gbDe(tMbps,3600))+'</span>'+
+      '<span class="num hideS">'+fmtGB(totC)+'</span></button>';
+  });
+  $("tablaComp").innerHTML=htmlC;
+  $("tablaComp").querySelectorAll("[data-codec]").forEach(function(b){
+    b.addEventListener("click",function(){
+      selCodec.value=b.dataset.codec;
+      $("manualOn").checked=false; $("manualBox").hidden=true;
+      calcular();
+      $("resultado").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+  });
+
+  /* Transferencia */
+  var htmlT='<div class="row head cardsrow"><span>Conexión</span><span style="text-align:right">Velocidad real</span><span style="text-align:right">Tiempo</span></div>';
+  TRANSFER.forEach(function(t){
+    var seg=gbTotal*1000/t.mbs;
+    htmlT+='<div class="row cardsrow"><span class="name">'+t.nombre+'<small>'+t.sub+'</small></span>'+
+      '<span class="num">'+fmt(t.mbs,0)+' <small>MB/s</small></span>'+
+      '<span class="num">'+fmtDur(seg)+'</span></div>';
+  });
+  $("tablaTransf").innerHTML=htmlT;
+
+  /* Inversa */
+  var invGBv=Math.max(0,num("invGB",256));
+  var invSeg=Math.max(0,num("invH",0))*3600+Math.max(0,num("invM",0))*60;
+  var invOut=$("invOut");
+  if(invSeg<=0||invGBv<=0){
+    invOut.className="verdict"; invOut.textContent="Pon un espacio y una duración.";
+  }else{
+    var flujoMax=invGBv*UTIL*8000/invSeg/(1+e.margen); /* Mbps totales */
+    var videoMax=flujoMax-e.audioMbps;
+    if(videoMax<=0){
+      invOut.className="verdict no";
+      invOut.textContent="No cabe ni el audio: con "+fmtGB(invGBv)+" para "+fmtDur(invSeg)+" el flujo máximo es "+fmtAuto(flujoMax)+" Mbps y tu audio ya pide "+fmtAuto(e.audioMbps)+" Mbps.";
+    }else{
+      invOut.className="verdict ok";
+      invOut.textContent="Puedes grabar vídeo a un máximo de "+fmtAuto(videoMax)+" Mbps ("+fmtAuto(videoMax/8)+" MB/s) durante "+fmtDur(invSeg)+" en una tarjeta de "+fmtGB(invGBv)+
+        " ("+fmtGB(invGBv*UTIL)+" útiles), con tu audio ("+fmtAuto(e.audioMbps)+" Mbps) y tu margen del "+fmt(e.margen*100,0)+" % ya descontados.";
+    }
+  }
+
+  /* Resumen para copiar/descargar */
+  ultimoResumen=[
+    "Calculadora de bitrate — panchomira.es",
+    $("resumenFormato").textContent,
+    "Bitrate total: "+fmtAuto(totalMbps)+" Mbps ("+fmtAuto(mbs)+" MB/s de escritura sostenida)",
+    "Vídeo: "+fmtAuto(e.video)+" Mbps"+(e.manual?" (manual; recomendado "+fmtAuto(e.recomendado)+" Mbps)":"")+" · Audio: "+fmtAuto(e.audioMbps)+" Mbps",
+    "Por minuto: "+fmtGB(gbMin)+" · Por hora: "+fmtGB(gbHora),
+    "Total estimado: "+fmtGB(gbTotal)+" ("+fmtAuto(gib)+" GiB), con "+fmt(e.margen*100,0)+" % de margen",
+    "Desglose: vídeo "+fmtGB(gbVideo)+" · audio "+fmtGB(gbAudio)+" · margen "+fmtGB(gbMargen),
+    "Tarjetas de "+fmtGB(e.miTarjeta)+": "+nMi+" ("+fmtGB(utilMi)+" útiles cada una)",
+    "Velocidad mínima de tarjeta recomendada: "+fmtAuto(necesita)+" MB/s sostenidos"
+  ].join("\n");
+}
+
+/* ---------- Eventos ---------- */
+["fps","codec","pistas","audioFmt","miTarjeta"].forEach(function(id){
+  $(id).addEventListener("change",calcular);
+});
+["resW","resH","manualMbps","durH","durM","durS","camaras","dias","margen","invGB","invH","invM"].forEach(function(id){
+  $(id).addEventListener("input",calcular);
+});
+$("manualOn").addEventListener("change",function(){
+  $("manualBox").hidden=!$("manualOn").checked;
+  if($("manualOn").checked){
+    var e=leerEntradas();
+    $("manualMbps").value=Math.round(e.recomendado*10)/10;
+  }
+  calcular();
+});
+$("btnCopiar").addEventListener("click",function(){
+  var msg=$("copyMsg");
+  function ok(){ msg.textContent="Resumen copiado. Pégalo donde quieras."; }
+  function mal(){ msg.textContent="No se ha podido copiar automáticamente; usa «Descargar .txt»."; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ultimoResumen).then(ok,mal);
+  }else{
+    var ta=document.createElement("textarea");
+    ta.value=ultimoResumen; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy")? ok():mal(); }catch(err){ mal(); }
+    document.body.removeChild(ta);
+  }
+});
+$("btnDescargar").addEventListener("click",function(){
+  var blob=new Blob([ultimoResumen+"\n"],{type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="calculo-bitrate.txt";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },400);
+  $("copyMsg").textContent="Archivo descargado: calculo-bitrate.txt";
+});
+
+sincronizarSegs();
+calcular();
+</script>
+</body>
+</html>
